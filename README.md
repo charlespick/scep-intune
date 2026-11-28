@@ -92,7 +92,7 @@ vanilla. Step-by-step guide, including the non-obvious gotchas:
   discovery must be `https` with no credentials, query or fragment.
 - The bridge can only refuse what step-ca asks it: follow the
   [provisioner checklist](docs/step-ca-setup.md#provisioner-checklist).
-- Security review notes for this fork: [docs/security-review.md](docs/security-review.md).
+- Threat model, what the bridge enforces and residual risks: [docs/security.md](docs/security.md).
 - A definitive Intune rejection returns `allow:false`; a transient/upstream error
   returns HTTP 502 so step-ca fails the request and the device retries.
 - The bridge stores **no** private keys or certificates and is safe to scale
@@ -102,8 +102,8 @@ vanilla. Step-by-step guide, including the non-obvious gotchas:
 
 Push a `v<semver>` tag (`v1.2.0`, or `v1.2.0-rc.1` for a prerelease) on a commit
 on `main`. CI runs every check, pushes `ghcr.io/charlespick/scep-intune:<version>`
-(and `:latest` for a non-prerelease), and creates a GitHub release that names the
-image digest. A tag that is not on `main` is built and tested but not released.
+(and `:latest` when it is the highest stable version), and creates a GitHub
+release that names the image digest. A tag that is not on `main` is built and tested but not released.
 
 ```bash
 git tag v1.2.0 origin/main && git push origin v1.2.0

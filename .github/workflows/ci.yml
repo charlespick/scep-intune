@@ -53,9 +53,6 @@ jobs:
       - name: Test
         run: go test -race -vet=all ./...
 
-  # Known vulnerabilities in the module graph and the Go toolchain that the code
-  # actually reaches. govulncheck is pinned to an exact version; `go run` checks
-  # it against go.sum's source of truth, the Go checksum database.
   govulncheck:
     runs-on: ubuntu-latest
     steps:
@@ -96,6 +93,7 @@ jobs:
       version: ${{ steps.v.outputs.version }}
       release: ${{ steps.v.outputs.release }}
       prerelease: ${{ steps.v.outputs.prerelease }}
+      latest: ${{ steps.v.outputs.latest }}
       tags: ${{ steps.v.outputs.tags }}
     steps:
       # Full history, so the release check can see origin/main.
@@ -123,12 +121,21 @@ jobs:
             version="0.0.0-dev.${GITHUB_SHA::12}"
           fi
           case "$version" in *-*) prerelease=true ;; *) prerelease=false ;; esac
+          # Only the highest stable version is latest, so a patch tagged on an older
+          # line doesn't take over :latest.
+          latest=false
+          if [ "$prerelease" = false ]; then
+            all_tags="$(git tag --list 'v*' --sort=-v:refname)"
+            highest="$(grep -m1 -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<<"$all_tags" || true)"
+            if [ "$highest" = "$GITHUB_REF_NAME" ]; then latest=true; fi
+          fi
           tags="$IMAGE:$version"
-          if [ "$prerelease" = false ]; then tags="$tags,$IMAGE:latest"; fi
+          if [ "$latest" = true ]; then tags="$tags,$IMAGE:latest"; fi
           {
             echo "version=$version"
             echo "release=$release"
             echo "prerelease=$prerelease"
+            echo "latest=$latest"
             echo "tags=$tags"
           } | tee -a "$GITHUB_OUTPUT"
 
@@ -192,10 +199,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
           PRERELEASE: ${{ needs.version.outputs.prerelease }}
+          LATEST: ${{ needs.version.outputs.latest }}
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
           set -euo pipefail
-          if [ "$PRERELEASE" = true ]; then kind=--prerelease; else kind=--latest; fi
+          if [ "$PRERELEASE" = true ]; then kind=--prerelease
+          elif [ "$LATEST" = true ]; then kind=--latest
+          else kind=--latest=false; fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$GITHUB_REF_NAME" "$kind" --generate-notes \
             --notes "Image: \`$IMAGE:$VERSION@$DIGEST\`"

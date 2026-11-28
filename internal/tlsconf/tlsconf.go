@@ -87,7 +87,6 @@ func (s *Server) Config() (*tls.Config, error) {
 	// cannot present one) still work.
 	cfg.ClientAuth = tls.VerifyClientCertIfGiven
 	if names := s.opts.ClientDNSNames; len(names) > 0 {
-		// VerifyConnection runs on every handshake, resumed ones included.
 		cfg.VerifyConnection = func(cs tls.ConnectionState) error {
 			if len(cs.PeerCertificates) == 0 {
 				return nil // no certificate: RequireClientCert refuses the request

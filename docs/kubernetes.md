@@ -165,7 +165,7 @@ spec:
             - {name: tls, mountPath: /etc/scep-intune/tls, readOnly: true}
       volumes:
         - name: config
-          configMap: {name: scep-intune}
+          configMap: {name: scep-intune}   # keys: config.yaml, step-ca-root.crt
         - name: webhook-secrets
           secret:
             secretName: scep-intune-webhook   # keys: validate, notify (base64 text as printed by step)
@@ -174,7 +174,8 @@ spec:
           secret: {secretName: scep-intune-tls, defaultMode: 0400}  # e.g. issued and renewed by cert-manager
 ```
 
-with a config map such as:
+with this `config.yaml` in the config map, next to step-ca's root certificate
+as `step-ca-root.crt`:
 
 ```yaml
 server:
@@ -183,7 +184,7 @@ server:
     enabled: true
     cert: /etc/scep-intune/tls/tls.crt
     key: /etc/scep-intune/tls/tls.key
-    client_ca: /etc/scep-intune/tls/step-ca-root.crt   # mutual TLS: only step-ca may call
+    client_ca: /etc/scep-intune/step-ca-root.crt       # mutual TLS: only step-ca may call
     client_dns_names: [ca.example.internal]            # one of step-ca's dnsNames
 intune:
   auth: workload_identity

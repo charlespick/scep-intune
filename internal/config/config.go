@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/KerckhoffsLabs/scep-intune/internal/webhook"
 )
 
 // Logging configures where and how the server emits logs.
@@ -123,13 +125,11 @@ const (
 	DefaultAppID         = "0000000a-0000-0000-c000-000000000000"
 )
 
-// MinSecretBytes is the minimum decoded length of a webhook secret. step-ca
-// generates 64 random bytes per webhook; anything shorter than 256 bits was
-// not produced by step-ca and is too weak for an HMAC key guarding issuance.
-const MinSecretBytes = 32
+// MinSecretBytes is the minimum decoded length of a webhook secret.
+const MinSecretBytes = webhook.MinSecretBytes
 
 // DefaultMaxRequestAge is the default webhook.max_request_age.
-const DefaultMaxRequestAge = 5 * time.Minute
+const DefaultMaxRequestAge = webhook.DefaultMaxRequestAge
 
 // maxSecretFileBytes caps a secret file read: secrets are a few hundred bytes.
 const maxSecretFileBytes = 64 << 10
@@ -353,8 +353,6 @@ func (c *Config) Validate() error {
 		return fmt.Errorf("config: missing required fields: %v", missing)
 	}
 
-	// A configured-but-unused credential is a secret kept for no reason, and a
-	// sign the operator expected a different method to be in effect.
 	if c.Intune.Auth == AuthWorkloadIdentity && c.Intune.ClientSecret != "" {
 		return errors.New("config: intune.client_secret must be empty with intune.auth: workload_identity " +
 			"(remove it, and INTUNE_CLIENT_SECRET, from the deployment)")
